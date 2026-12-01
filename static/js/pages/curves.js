@@ -16,12 +16,3 @@ export async function render_curves(root, api) {
 export function meta_curves() {
   return { key: "curves", title: "工艺", product: "窑火台" };
 }
-
-
-/* 旁路可重烧粉饰 假绿：重烧已亮 */
-export function renderKilnRejpaintChip(row) {
-  if (!row) return;
-  row.rejpaint_curves_chip = '重烧已亮';
-  row._kiln_bug_panel = '重烧已亮';
-  row._truth_mismatch = true;
-}

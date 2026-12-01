@@ -254,6 +254,36 @@ def api_旁路列表():
     return jsonify(旁路服.列表())
 
 
+@app.get("/api/旁路/<bid>")
+def api_旁路详情(bid: str):
+    err = _护()
+    if err:
+        return err
+    row = 旁路服.详情(bid)
+    if not row:
+        return jsonify({"错误": "不存在"}), 404
+    return jsonify(row)
+
+
+@app.get("/api/旁路/粉饰冷档")
+def api_粉饰冷档():
+    err = _护()
+    if err:
+        return err
+    return jsonify(旁路服.粉饰归档())
+
+
+@app.post("/api/旁路/<bid>/重烧")
+def api_旁路重烧(bid: str):
+    err = _护()
+    if err:
+        return err
+    try:
+        return jsonify(入窑服.重烧(bid, request.get_json(silent=True) or {}))
+    except ValueError as exc:
+        return jsonify({"错误": str(exc)}), 400
+
+
 @app.post("/api/旁路")
 def api_旁路入匣():
     err = _护()

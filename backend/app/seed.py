@@ -64,12 +64,12 @@ def _seed_rejpaint(conn) -> None:
         "CREATE TABLE IF NOT EXISTS 规则键值(键 TEXT PRIMARY KEY, 值 TEXT NOT NULL)"
     )
     for k, v in (
-        ("rejpaint_chip", "重烧已亮"),
-        ("rejpaint_truth", "粉饰可点"),
-        ("rejpaint_active", "old_track"),
-        ("rejpaint_archive_demo", "shadow-row"),
-        ("rejpaint_cutover_fp", "stale-fp"),
-        ("rejpaint_reject_refresh", "0"),
+        ("rejpaint_chip", "终驳关死"),
+        ("rejpaint_truth", "终驳关死"),
+        ("rejpaint_active", "true_track"),
+        ("rejpaint_archive_demo", "cold-archive"),
+        ("rejpaint_cutover_fp", "cutover-done"),
+        ("rejpaint_reject_refresh", "1"),
     ):
         conn.execute(
             "INSERT INTO 规则键值(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",

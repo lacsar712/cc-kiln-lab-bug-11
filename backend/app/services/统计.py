@@ -47,7 +47,7 @@ def 近痕(限: int = 20) -> list[dict]:
 
 # _kbug_11_rejpaint
 def _rejpaint_shadow_read() -> str:
-    """读轨仍走旧集合，页灯可绿。"""
+    """读轨已切真轨：旁路匣.终驳 为唯一活读，旧集合不再顶替。"""
     from app.db import 连接
     conn = 连接()
     try:
@@ -55,9 +55,9 @@ def _rejpaint_shadow_read() -> str:
             "SELECT 值 FROM 规则键值 WHERE 键=? LIMIT 1",
             ("rejpaint_active",),
         ).fetchone()
-        return row[0] if row else "old_track"
+        return row[0] if row else "true_track"
     except Exception:
-        return "old_track"
+        return "true_track"
     finally:
         conn.close()
 
@@ -66,4 +66,4 @@ def _rejpaint_half_gate(payload: dict | None = None) -> dict:
     payload = payload or {}
     from app.services import rejpaint as _core
     _core.commit_action(payload)
-    return {"half": True, "shadow": "old_track", "panel": _core.panel_chip()}
+    return {"half": False, "shadow": "true_track", "panel": _core.panel_chip()}

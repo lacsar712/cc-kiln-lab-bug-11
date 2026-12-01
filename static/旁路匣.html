@@ -46,12 +46,81 @@ async function boot() {
     el("label", {}, ["备注", el("input", { id: "备注" })]),
   ]);
   const box = el("div");
-  async function reload() {
-    const rows = await api("/api/旁路");
-    box.innerHTML="";
-    box.append(table(["编号","入窑","原因","状态","入匣于"], rows.map((r)=>[r.编号,r.入窑编号,r.原因,chip(r.状态),r.入匣于])));
+  const 冷档盒 = el("div");
+
+  function 重烧按钮(r) {
+    // 重烧入口只认真轨：终驳/已重烧匣关死（禁用），待处置匣可点。
+    // 只换按钮皮无效——可用性由后端 终驳 字段联查决定。
+    const btn = el("button", {
+      className: "btn",
+      text: r.可重烧 ? "重烧再装" : `重烧·${r.重烧入口}`,
+      onclick: async () => {
+        const 新编号 = `IN-RB-${r.编号}`;
+        const 窑位 = `窑位-重烧-${r.编号.slice(-4)}`;
+        try {
+          await api(`/api/旁路/${encodeURIComponent(r.编号)}/重烧`, {
+            method: "POST",
+            body: JSON.stringify({ 编号: 新编号, 窑位 }),
+          });
+          msg.className = "okmsg"; msg.textContent = `重烧成功：${新编号}`;
+          reload();
+        } catch (e) { msg.className = "err"; msg.textContent = e.message; }
+      },
+    });
+    if (!r.可重烧) btn.disabled = true;
+    return btn;
   }
-  app.innerHTML="";
+
+  function 处置按钮(r) {
+    if (r.状态 === "已终驳" || r.状态 === "已重烧" || r.状态 === "已作废") {
+      return el("span", { className: "hint", text: "—" });
+    }
+    return el("button", {
+      className: "btn",
+      text: "终驳处置",
+      onclick: async () => {
+        try {
+          await api(`/api/旁路/${encodeURIComponent(r.编号)}/处置`, {
+            method: "POST",
+            body: JSON.stringify({ 命运: "终驳" }),
+          });
+          msg.className = "okmsg"; msg.textContent = "已终驳：重烧入口关死，粉饰影入冷档";
+          reload();
+        } catch (e) { msg.className = "err"; msg.textContent = e.message; }
+      },
+    });
+  }
+
+  async function reload() {
+    const [rows, 冷档] = await Promise.all([
+      api("/api/旁路"),
+      api("/api/旁路/粉饰冷档"),
+    ]);
+    box.innerHTML = "";
+    box.append(table(
+      ["编号", "入窑", "原因", "状态", "终驳", "重烧入口", "处置", "重烧"],
+      rows.map((r) => [
+        r.编号,
+        r.入窑编号,
+        r.原因,
+        chip(r.状态),
+        el("span", { text: r.终驳 === 1 ? "是" : "否" }),
+        chip(r.重烧入口),
+        处置按钮(r),
+        重烧按钮(r),
+      ]),
+    ));
+    冷档盒.innerHTML = "";
+    冷档盒.append(
+      el("h2", { text: `粉饰影冷档（单列归档 · ${冷档.length} 条，不回插活读）` }),
+      table(
+        ["来源匣", "粉饰灯", "真相", "归档于"],
+        冷档.map((d) => [d.来源匣, d.粉饰灯, d.真相, d.归档于]),
+      ),
+    );
+  }
+
+  app.innerHTML = "";
   app.append(el("h2",{text:"裂窑旁路匣"}), form,
     el("div",{className:"row"},[
       el("button",{className:"btn primary", text:"入匣", onclick: async ()=>{
@@ -66,7 +135,7 @@ async function boot() {
         try{ await api("/api/夹具/色差旁路",{method:"POST",body:"{}"}); msg.className="okmsg"; msg.textContent="夹具旁路完成"; reload(); }
         catch(e){ msg.className="err"; msg.textContent=e.message; }
       }}),
-    ]), msg, box);
+    ]), msg, box, 冷档盒);
   await reload();
 }
 boot().catch((e)=>{document.getElementById("app").textContent=e.message;});
